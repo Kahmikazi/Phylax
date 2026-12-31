@@ -1,0 +1,42 @@
+# --- Python & Virtual Environments ---
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# --- Secrets & Local Config ---
+.env
+.env.*
+!.env.example
+
+# --- Local Database & Logs ---
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# --- Malware Samples & Triage Artifacts ---
+# Never accidentally push live binaries or raw telemetry dumps
+*.exe
+*.dll
+*.bin
+*.elf
+*.apk
+*.iso
+*.zip
+*.7z
+*.rar
+*_telemetry.json
+*_triage_report.md
+
+# --- OS & Editor Junk ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
