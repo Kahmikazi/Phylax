@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}PHYLAX // Defensive Ops{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#050507',
+            panel: '#0b0b0f',
+            surface: '#111117',
+            hairline: '#1e1e26',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #050507;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+      background-size: 24px 24px;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #050507; }
+    ::-webkit-scrollbar-thumb { background: #272733; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f52; }
+  </style>
+</head>
+<body class="text-zinc-200 min-h-screen flex font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Left Command Sidebar -->
+  <aside class="w-60 shrink-0 bg-panel border-r border-hairline hidden md:flex flex-col justify-between sticky top-0 h-screen">
+    <div>
+      <!-- Brand Header -->
+      <div class="h-14 px-5 border-b border-hairline flex items-center justify-between">
+        <a href="/" class="flex items-center gap-2.5 group">
+          <div class="w-6 h-6 bg-emerald-500/10 border border-emerald-500/50 flex items-center justify-center text-emerald-400 font-mono text-xs font-bold group-hover:bg-emerald-500/20 transition">
+            PX
+          </div>
+          <span class="font-mono font-bold tracking-widest text-sm text-white">PHYLAX</span>
+        </a>
+        <span class="font-mono text-[10px] text-zinc-500 border border-hairline px-1.5 py-0.5 bg-obsidian">v0.1</span>
+      </div>
+
+      <!-- Navigation -->
+      <div class="p-3 space-y-1">
+        <p class="px-2.5 pt-2 pb-1 font-mono text-[10px] uppercase tracking-widest text-zinc-500">Operations</p>
+        <a href="/" class="flex items-center justify-between px-2.5 py-2 text-xs font-mono text-zinc-200 bg-surface border border-hairline hover:border-zinc-700 transition">
+          <span>[01] TRIAGE QUEUE</span>
+          <span class="text-emerald-400">&bull;</span>
+        </a>
+        <button onclick="document.getElementById('ingest-modal').classList.remove('hidden')"
+          class="w-full text-left flex items-center justify-between px-2.5 py-2 text-xs font-mono text-zinc-400 hover:text-white hover:bg-surface/60 border border-transparent hover:border-hairline transition">
+          <span>[02] NEW INGEST</span>
+          <span class="text-zinc-600">+</span>
+        </button>
+
+        <p class="px-2.5 pt-5 pb-1 font-mono text-[10px] uppercase tracking-widest text-zinc-500">System</p>
+        <a href="/api/v1/health" target="_blank" class="flex items-center justify-between px-2.5 py-2 text-xs font-mono text-zinc-400 hover:text-white hover:bg-surface/60 border border-transparent hover:border-hairline transition">
+          <span>[03] API HEALTH</span>
+          <span class="text-[10px] text-zinc-600">JSON</span>
+        </a>
+        <a href="/docs" target="_blank" class="flex items-center justify-between px-2.5 py-2 text-xs font-mono text-zinc-400 hover:text-white hover:bg-surface/60 border border-transparent hover:border-hairline transition">
+          <span>[04] OPENAPI SPEC</span>
+          <span class="text-[10px] text-zinc-600">&nearr;</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Bottom Engine Telemetry -->
+    <div class="p-4 border-t border-hairline bg-obsidian/60 space-y-2.5 font-mono text-[11px]">
+      <div class="flex items-center justify-between">
+        <span class="text-zinc-500">LLM ENGINE</span>
+        {% if ollama_online %}
+          <span class="flex items-center gap-1.5 text-emerald-400">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> ONLINE
+          </span>
+        {% else %}
+          <span class="flex items-center gap-1.5 text-rose-500">
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> OFFLINE
+          </span>
+        {% endif %}
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-zinc-500 shrink-0">MODEL</span>
+        <span class="text-zinc-300 truncate" title="{{ active_model }}">{{ active_model }}</span>
+      </div>
+      <div class="flex items-center justify-between">
+        <span class="text-zinc-500">MODE</span>
+        <span class="text-cyan-400">DEFENSIVE // LOCAL</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Top Command Bar -->
+    <header class="h-14 border-b border-hairline bg-panel/90 backdrop-blur sticky top-0 z-30 px-6 flex items-center justify-between">
+      <div class="flex items-center gap-3 font-mono text-xs">
+        <a href="/" class="md:hidden font-bold tracking-widest text-white mr-2">PHYLAX</a>
+        <span class="text-zinc-500">CONSOLE</span>
+        <span class="text-zinc-700">/</span>
+        <span class="text-zinc-200 uppercase tracking-wider">{% block breadcrumb %}OPERATIONS{% endblock %}</span>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <span id="utc-clock" class="hidden sm:inline font-mono text-[11px] text-zinc-500"></span>
+        <button onclick="document.getElementById('ingest-modal').classList.remove('hidden')"
+          class="px-3.5 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/50 text-emerald-300 font-mono text-xs uppercase tracking-wider transition">
+          + New Triage
+        </button>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="flex-1 p-6 max-w-7xl w-full mx-auto">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <!-- Tactical Ingest Modal -->
+  <div id="ingest-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-panel border border-zinc-700 max-w-xl w-full shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-hairline bg-obsidian flex items-center justify-between">
+        <div class="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-white">
+          <span class="w-2 h-2 bg-emerald-400"></span>
+          <span>Ingest Defensive Artifact</span>
+        </div>
+        <button onclick="document.getElementById('ingest-modal').classList.add('hidden')" class="text-zinc-500 hover:text-white font-mono text-sm">[ESC]</button>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="grid grid-cols-2 border-b border-hairline font-mono text-xs">
+        <button type="button" onclick="switchTab('file')" id="tab-file" class="py-2.5 text-center border-r border-hairline bg-surface text-emerald-400">
+          01 // FLARE-VM TELEMETRY (.JSON)
+        </button>
+        <button type="button" onclick="switchTab('logs')" id="tab-logs" class="py-2.5 text-center bg-obsidian text-zinc-500 hover:text-zinc-300">
+          02 // RAW SYSMON &amp; LOGS
+        </button>
+      </div>
+
+      <!-- File Upload Form -->
+      <form id="form-file" action="/api/v1/triage/file" method="POST" enctype="multipart/form-data" class="p-5 space-y-4">
+        <div>
+          <label class="block font-mono text-[11px] uppercase tracking-wider text-zinc-400 mb-2">Telemetry JSON Payload</label>
+          <input type="file" name="file" accept=".json" required
+            class="block w-full font-mono text-xs text-zinc-300 file:mr-4 file:py-2 file:px-3 file:border-0 file:border-r file:border-hairline file:text-xs file:font-mono file:bg-surface file:text-emerald-400 hover:file:bg-zinc-800 border border-hairline bg-obsidian" />
+        </div>
+        <div>
+          <label class="block font-mono text-[11px] uppercase tracking-wider text-zinc-400 mb-2">Target Inference Model</label>
+          <select name="model" class="w-full bg-obsidian border border-hairline px-3 py-2 font-mono text-xs text-zinc-200 focus:outline-none focus:border-emerald-500">
+            {% for m in models %}<option value="{{ m }}" {% if m == active_model %}selected{% endif %}>{{ m }}</option>{% else %}<option value="{{ active_model }}">{{ active_model }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="pt-2 flex justify-end gap-2 font-mono text-xs">
+          <button type="button" onclick="document.getElementById('ingest-modal').classList.add('hidden')" class="px-4 py-2 border border-hairline text-zinc-400 hover:text-white">ABORT</button>
+          <button type="submit" class="px-4 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/60 text-emerald-300">EXECUTE TRIAGE</button>
+        </div>
+      </form>
+
+      <!-- Raw Logs Form -->
+      <form id="form-logs" action="/api/v1/triage/logs" method="POST" class="hidden p-5 space-y-4">
+        <div>
+          <label class="block font-mono text-[11px] uppercase tracking-wider text-zinc-400 mb-2">Host / Alert Identifier</label>
+          <input type="text" name="artifact_name" placeholder="WIN10-VICTIM // Sysmon Event ID 1" required
+            class="w-full bg-obsidian border border-hairline px-3 py-2 font-mono text-xs text-zinc-200 focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block font-mono text-[11px] uppercase tracking-wider text-zinc-400 mb-2">Raw Telemetry / Event Stream</label>
+          <textarea name="raw_logs" rows="6" required placeholder="Paste Sysmon XML, Wazuh alert JSON, or PowerShell transcript..."
+            class="w-full bg-obsidian border border-hairline px-3 py-2 font-mono text-xs text-zinc-200 focus:outline-none focus:border-emerald-500"></textarea>
+        </div>
+        <div>
+          <label class="block font-mono text-[11px] uppercase tracking-wider text-zinc-400 mb-2">Target Inference Model</label>
+          <select name="model" class="w-full bg-obsidian border border-hairline px-3 py-2 font-mono text-xs text-zinc-200 focus:outline-none focus:border-emerald-500">
+            {% for m in models %}<option value="{{ m }}" {% if m == active_model %}selected{% endif %}>{{ m }}</option>{% else %}<option value="{{ active_model }}">{{ active_model }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="pt-2 flex justify-end gap-2 font-mono text-xs">
+          <button type="button" onclick="document.getElementById('ingest-modal').classList.add('hidden')" class="px-4 py-2 border border-hairline text-zinc-400 hover:text-white">ABORT</button>
+          <button type="submit" class="px-4 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/60 text-emerald-300">EXECUTE TRIAGE</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function switchTab(tab) {
+      const isFile = tab === 'file';
+      document.getElementById('form-file').classList.toggle('hidden', !isFile);
+      document.getElementById('form-logs').classList.toggle('hidden', isFile);
+      document.getElementById('tab-file').className = isFile
+        ? 'py-2.5 text-center border-r border-hairline bg-surface text-emerald-400'
+        : 'py-2.5 text-center border-r border-hairline bg-obsidian text-zinc-500 hover:text-zinc-300';
+      document.getElementById('tab-logs').className = !isFile
+        ? 'py-2.5 text-center bg-surface text-emerald-400'
+        : 'py-2.5 text-center bg-obsidian text-zinc-500 hover:text-zinc-300';
+    }
+
+    function updateClock() {
+      const el = document.getElementById('utc-clock');
+      if (el) el.textContent = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') document.getElementById('ingest-modal').classList.add('hidden');
+    });
+  </script>
+</body>
+</html>
