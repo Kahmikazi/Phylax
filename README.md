@@ -94,7 +94,7 @@ Any server exposing an OpenAI-compatible `/v1/chat/completions` endpoint works o
 
 ### 1. Clone & Set Up Environment
 ```bash
-git clone [https://github.com/Kahmikazi/Phylax.git])
+git clone https://github.com/Kahmikazi/Phylax.git
 cd Phylax
 
 python3 -m venv .venv
