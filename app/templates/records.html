@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}LLM Records — PHYLAX{% endblock %}
+
+{% block content %}
+<div class="mb-5 flex items-center justify-between">
+  <div>
+    <h1 class="text-base font-semibold text-zinc-900 dark:text-white">LLM Records</h1>
+    <p class="text-xs text-zinc-500 mt-0.5">Active inference endpoint and triage execution history</p>
+  </div>
+  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-xs">
+    <span class="w-2 h-2 rounded-full {% if ollama_online %}bg-emerald-500{% else %}bg-rose-500{% endif %}"></span>
+    {% if ollama_online %}Connected ({{ models|length }} models available){% else %}LLM Offline{% endif %}
+  </span>
+</div>
+
+<div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 p-5">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-zinc-200/80 dark:border-zinc-800 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+          <th class="py-3 px-3">Task ID</th>
+          <th class="py-3 px-3">Artifact</th>
+          <th class="py-3 px-3">Model Used</th>
+          <th class="py-3 px-3">Status</th>
+          <th class="py-3 px-3">Timestamp</th>
+          <th class="py-3 px-3 text-right">Output</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800/70 text-[13px]">
+        {% for c in cases %}
+        <tr class="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40">
+          <td class="py-3 px-3 font-mono text-xs text-zinc-500">px-{{ "%03d"|format(c.id) }}</td>
+          <td class="py-3 px-3 font-medium text-zinc-900 dark:text-zinc-100">{{ c.artifact_name }}</td>
+          <td class="py-3 px-3 font-mono text-xs text-zinc-600 dark:text-zinc-300">{{ c.model_used }}</td>
+          <td class="py-3 px-3 text-xs text-zinc-600 dark:text-zinc-300">{{ c.status }}</td>
+          <td class="py-3 px-3 font-mono text-xs text-zinc-400">{{ c.created_at }}</td>
+          <td class="py-3 px-3 text-right">
+            <a href="/cases/{{ c.id }}" class="text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:underline">View &rarr;</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="py-12 text-center text-xs text-zinc-400">No LLM runs recorded yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

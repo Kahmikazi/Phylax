@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Findings &amp; IOCs — PHYLAX{% endblock %}
+
+{% block content %}
+<!-- Segmented Tabs -->
+<div class="inline-flex items-center p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 mb-5">
+  <button id="btn-iocs" onclick="showFindingsTab('iocs')" class="px-3.5 py-1 rounded-lg bg-white dark:bg-zinc-800 text-xs font-medium text-zinc-900 dark:text-white shadow-xs">
+    Extracted IOCs ({{ iocs|length }})
+  </button>
+  <button id="btn-mitre" onclick="showFindingsTab('mitre')" class="px-3.5 py-1 rounded-lg text-xs font-medium text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">
+    MITRE Findings ({{ mitre_findings|length }})
+  </button>
+  <button id="btn-yara" onclick="showFindingsTab('yara')" class="px-3.5 py-1 rounded-lg text-xs font-medium text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">
+    YARA Hits ({{ yara_hits|length }})
+  </button>
+</div>
+
+<div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 p-5">
+  <!-- Search Toolbar -->
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <div class="relative">
+      <svg class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+      <input id="case-filter" type="text" placeholder="Search IOCs, techniques, or artifacts..." oninput="filterFindings(this.value)"
+        class="pl-8 pr-3 py-1.5 w-72 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs text-zinc-800 dark:text-zinc-200 placeholder-zinc-400 focus:outline-none focus:border-zinc-400" />
+    </div>
+    <span class="text-xs text-zinc-400">Aggregated across all completed tasks</span>
+  </div>
+
+  <!-- Tab 1: IOCs -->
+  <div id="panel-iocs" class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-zinc-200/80 dark:border-zinc-800 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+          <th class="py-3 px-3">Indicator (IOC)</th>
+          <th class="py-3 px-3">Source Task</th>
+          <th class="py-3 px-3">Verdict</th>
+          <th class="py-3 px-3 text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800/70 text-[13px]">
+        {% for item in iocs %}
+        <tr class="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 finding-row">
+          <td class="py-3 px-3 font-mono text-xs text-zinc-900 dark:text-zinc-100 break-all">{{ item.value }}</td>
+          <td class="py-3 px-3 text-xs text-zinc-500 dark:text-zinc-400">
+            <a href="/cases/{{ item.case_id }}" class="hover:underline">px-{{ "%03d"|format(item.case_id) }} &middot; {{ item.artifact }}</a>
+          </td>
+          <td class="py-3 px-3">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium
+              {% if item.verdict == 'Malicious' %}bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400
+              {% elif item.verdict == 'Suspicious' %}bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400
+              {% else %}bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400{% endif %}">
+              {{ item.verdict or 'Benign' }}
+            </span>
+          </td>
+          <td class="py-3 px-3 text-right">
+            <button data-value="{{ item.value }}" onclick="navigator.clipboard.writeText(this.dataset.value); this.textContent='Copied'; setTimeout(()=>this.textContent='Copy', 1200)"
+              class="text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white">Copy</button>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4" class="py-12 text-center text-xs text-zinc-400">No IOCs extracted yet. Run a triage task to populate this table.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Tab 2: MITRE ATT&CK Findings -->
+  <div id="panel-mitre" class="hidden overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-zinc-200/80 dark:border-zinc-800 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+          <th class="py-3 px-3">Technique ID</th>
+          <th class="py-3 px-3">Name</th>
+          <th class="py-3 px-3">Supporting Evidence</th>
+          <th class="py-3 px-3">Source Task</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800/70 text-[13px]">
+        {% for m in mitre_findings %}
+        <tr class="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 finding-row">
+          <td class="py-3 px-3 font-mono text-xs font-medium text-amber-600 dark:text-amber-400 whitespace-nowrap">{{ m.technique_id }}</td>
+          <td class="py-3 px-3 font-medium text-zinc-900 dark:text-zinc-100">{{ m.name }}</td>
+          <td class="py-3 px-3 text-xs text-zinc-600 dark:text-zinc-300">{{ m.evidence }}</td>
+          <td class="py-3 px-3 text-xs text-zinc-500 whitespace-nowrap">
+            <a href="/cases/{{ m.case_id }}" class="hover:underline">px-{{ "%03d"|format(m.case_id) }}</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4" class="py-12 text-center text-xs text-zinc-400">No MITRE ATT&amp;CK findings yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Tab 3: YARA Hits -->
+  <div id="panel-yara" class="hidden overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-zinc-200/80 dark:border-zinc-800 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+          <th class="py-3 px-3">Rule Name</th>
+          <th class="py-3 px-3">Source Task</th>
+          <th class="py-3 px-3">Verdict</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800/70 text-[13px]">
+        {% for y in yara_hits %}
+        <tr class="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 finding-row">
+          <td class="py-3 px-3 font-mono text-xs text-rose-600 dark:text-rose-400">{{ y.rule }}</td>
+          <td class="py-3 px-3 text-xs text-zinc-600 dark:text-zinc-300">
+            <a href="/cases/{{ y.case_id }}" class="hover:underline">px-{{ "%03d"|format(y.case_id) }} &middot; {{ y.artifact }}</a>
+          </td>
+          <td class="py-3 px-3 text-xs text-zinc-500">{{ y.verdict or 'Pending' }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="3" class="py-12 text-center text-xs text-zinc-400">No YARA rule matches recorded yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  function showFindingsTab(tab) {
+    ['iocs', 'mitre', 'yara'].forEach(t => {
+      document.getElementById('panel-' + t).classList.toggle('hidden', t !== tab);
+      document.getElementById('btn-' + t).className = t === tab
+        ? 'px-3.5 py-1 rounded-lg bg-white dark:bg-zinc-800 text-xs font-medium text-zinc-900 dark:text-white shadow-xs'
+        : 'px-3.5 py-1 rounded-lg text-xs font-medium text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200';
+    });
+  }
+  function filterFindings(query) {
+    const q = query.toLowerCase();
+    document.querySelectorAll('.finding-row').forEach(row => {
+      row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  }
+</script>
+{% endblock %}

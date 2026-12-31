@@ -203,3 +203,64 @@ async def export_case_markdown(case_id: int):
 async def health():
     online, models = await check_llm_health()
     return {"status": "ok", "llm_online": online, "models": models}
+
+
+@app.get("/findings", response_class=HTMLResponse)
+async def findings_page(request: Request):
+    online, models = await check_llm_health()
+    cases = list_cases()
+    iocs, mitre_findings, yara_hits = [], [], []
+
+    for c in cases:
+        for rule in c.get("yara_matches") or []:
+            yara_hits.append({
+                "rule": rule,
+                "case_id": c["id"],
+                "artifact": c["artifact_name"],
+                "verdict": c.get("verdict"),
+            })
+        report = c.get("report") or {}
+        for ioc in report.get("key_indicators") or []:
+            iocs.append({
+                "value": ioc,
+                "case_id": c["id"],
+                "artifact": c["artifact_name"],
+                "verdict": c.get("verdict"),
+            })
+        for m in report.get("mitre_attack") or []:
+            mitre_findings.append({
+                "technique_id": m.get("technique_id", ""),
+                "name": m.get("name", ""),
+                "evidence": m.get("evidence", ""),
+                "case_id": c["id"],
+                "artifact": c["artifact_name"],
+            })
+
+    return templates.TemplateResponse(
+        request=request,
+        name="findings.html",
+        context={
+            "ollama_online": online,
+            "active_model": DEFAULT_MODEL,
+            "models": models,
+            "iocs": iocs,
+            "mitre_findings": mitre_findings,
+            "yara_hits": yara_hits,
+        },
+    )
+
+
+@app.get("/records", response_class=HTMLResponse)
+async def records_page(request: Request):
+    online, models = await check_llm_health()
+    cases = list_cases()
+    return templates.TemplateResponse(
+        request=request,
+        name="records.html",
+        context={
+            "ollama_online": online,
+            "active_model": DEFAULT_MODEL,
+            "models": models,
+            "cases": cases,
+        },
+    )
